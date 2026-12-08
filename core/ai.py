@@ -18,7 +18,7 @@ from . import services
 from .models import AICall
 
 # Primary gets a short timeout so a slow/overloaded Gemini falls through to Groq quickly.
-GEMINI_TIMEOUT = 12
+GEMINI_TIMEOUT = 13
 GROQ_TIMEOUT = 30
 
 
