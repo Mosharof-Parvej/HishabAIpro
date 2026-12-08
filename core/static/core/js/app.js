@@ -1,4 +1,6 @@
 // Shared helpers
+const UI = (() => { try { return JSON.parse(document.getElementById("ui-text").textContent) || {}; } catch (e) { return {}; } })();
+window.T = s => UI[s] || s;   // Bangla when the page language is Bangla (see core/context.py JS_TEXT)
 window.csrf = () => document.cookie.split("; ").find(c => c.startsWith("csrftoken="))?.split("=")[1] || "";
 window.api = async (url, body) => {
   const opt = body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json", "X-CSRFToken": csrf()}, body: JSON.stringify(body)};
@@ -6,7 +8,7 @@ window.api = async (url, body) => {
   aiMeter(r.headers.get("X-AI-Used"));
   let data = {};
   try { data = await r.json(); } catch (e) {}
-  if (!r.ok) throw new Error(data.error || "Something went wrong.");
+  if (!r.ok) throw new Error(data.error || T("Something went wrong."));
   return data;
 };
 window.aiMeter = used => {  // refresh every "AI today" meter on the page
@@ -31,12 +33,12 @@ window.voice = (btn, input) => {
   const IDLE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v4M8 22h8"/></svg>',
         REC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>';
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-    btn.disabled = true; btn.title = "Voice input isn't supported in this browser"; return;
+    btn.disabled = true; btn.title = T("Voice input isn't supported in this browser"); return;
   }
   const stat = document.createElement("span");
   stat.className = "vstat"; stat.hidden = true; stat.setAttribute("role", "status");
   btn.parentNode.insertBefore(stat, btn);
-  btn.type = "button"; btn.innerHTML = IDLE; btn.title = "Speak (Bangla or English)";
+  btn.type = "button"; btn.innerHTML = IDLE; btn.title = T("Speak (Bangla or English)");
   let state = "idle", rec, stream, chunks, timer, raf, ctx, t0, cancelled = false;
 
   const say = (msg, cls = "") => { stat.textContent = msg; stat.className = "vstat " + cls; stat.hidden = !msg; };
@@ -50,7 +52,7 @@ window.voice = (btn, input) => {
     cancelled = false; chunks = [];
     try { stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}}); }
     catch (e) {
-      say(e.name === "NotFoundError" ? "No microphone found." : "Microphone is blocked. Allow it in your browser's site settings, then try again.", "err");
+      say(e.name === "NotFoundError" ? T("No microphone found.") : T("Microphone is blocked. Allow it in your browser's site settings, then try again."), "err");
       setTimeout(() => say(""), 6000); return;
     }
     const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find(t => MediaRecorder.isTypeSupported(t));
@@ -59,9 +61,9 @@ window.voice = (btn, input) => {
     rec.onstop = finish;
     rec.start(); t0 = Date.now(); state = "recording";
     btn.classList.add("rec"); btn.innerHTML = REC;
-    say("● Listening… 0:00 · tap the square to finish", "live");
+    say(`● ${T("Listening…")} 0:00 · ${T("tap the square to finish")}`, "live");
     timer = setInterval(() => {
-      const s = (Date.now() - t0) / 1000; say(`● Listening… ${fmt(s)} · tap the square to finish`, "live");
+      const s = (Date.now() - t0) / 1000; say(`● ${T("Listening…")} ${fmt(s)} · ${T("tap the square to finish")}`, "live");
       if (s >= 60) stop();
     }, 250);
     try {  // live level ring around the button
@@ -79,14 +81,14 @@ window.voice = (btn, input) => {
     const secs = (Date.now() - t0) / 1000, type = rec.mimeType || "audio/webm";
     cleanup();
     if (cancelled) { state = "idle"; say(""); return; }
-    if (secs < 0.7) { state = "idle"; say("Too short — hold on a little longer.", "err"); setTimeout(() => say(""), 3000); return; }
-    btn.disabled = true; say("Transcribing…", "busy");
+    if (secs < 0.7) { state = "idle"; say(T("Too short — hold on a little longer."), "err"); setTimeout(() => say(""), 3000); return; }
+    btn.disabled = true; say(T("Transcribing…"), "busy");
     try {
       const fd = new FormData(); fd.append("audio", new Blob(chunks, {type}), "voice");
       const r = await fetch("/api/transcribe/", {method: "POST", headers: {"X-CSRFToken": csrf()}, body: fd});
       aiMeter(r.headers.get("X-AI-Used"));
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error || "Couldn't transcribe that.");
+      if (!r.ok) throw new Error(d.error || T("Couldn't transcribe that."));
       input.value = (input.value.trim() ? input.value.replace(/\s+$/, "") + " " : "") + d.text;
       input.dispatchEvent(new Event("input", {bubbles: true})); input.focus(); say("");
     } catch (e) { say(e.message, "err"); setTimeout(() => say(""), 6000); }
@@ -125,13 +127,16 @@ window.voice = (btn, input) => {
   const root = document.documentElement, btns = document.querySelectorAll("[data-theme-set]");
   const current = () => { try { return localStorage.getItem("theme") || "light"; } catch (e) { return "light"; } };
   const paint = () => btns.forEach(b => b.classList.toggle("on", b.dataset.themeSet === current()));
-  btns.forEach(b => b.addEventListener("click", () => {
-    const t = b.dataset.themeSet;
+  const isDark = () => current() === "dark" || (current() === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const apply = t => {
     root.classList.add("theming"); setTimeout(() => root.classList.remove("theming"), 450);
     if (t === "light") { root.removeAttribute("data-theme"); try { localStorage.removeItem("theme"); } catch (e) {} }   // light is the default look
     else { root.dataset.theme = t; try { localStorage.setItem("theme", t); } catch (e) {} }
     paint(); setTimeout(() => dispatchEvent(new Event("themechange")), 60);
-  }));
+  };
+  btns.forEach(b => b.addEventListener("click", () => apply(b.dataset.themeSet)));
+  // the one-tap 🌙 / ☀ button flips between night and day from whatever is showing now
+  document.querySelectorAll("[data-theme-toggle]").forEach(b => b.addEventListener("click", () => apply(isDark() ? "light" : "dark")));
   matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => dispatchEvent(new Event("themechange")));
   paint();
 })();
@@ -153,7 +158,7 @@ window.trackChart = chart => { addEventListener("themechange", () => chartTheme(
 
 /* ---------- reminder notifications (shown while HishabAI is open; not background push) ---------- */
 (() => {
-  const btn = document.getElementById("notifToggle"), dataEl = document.getElementById("reminders-data"), txt = JSON.parse(document.getElementById("ui-text")?.textContent || "{}");
+  const btn = document.getElementById("notifToggle"), dataEl = document.getElementById("reminders-data"), txt = UI;
   if (!btn || !("Notification" in window)) return;
   const label = () => { btn.hidden = false;
     btn.textContent = Notification.permission === "granted" ? txt["Notifications on"] || "Notifications on ✓" : Notification.permission === "denied" ? txt["Notifications blocked in browser settings"] || "Blocked in browser settings" : txt["Turn on notifications"] || "Turn on notifications";
@@ -182,7 +187,7 @@ document.querySelectorAll("select[data-remind]").forEach(sel => {
 /* copy buttons */
 document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
   const label = b.textContent;
-  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied ✓"; } catch (e) { b.textContent = b.dataset.copy; }
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = T("Copied ✓"); } catch (e) { b.textContent = b.dataset.copy; }
   setTimeout(() => b.textContent = label, 1600);
 }));
 

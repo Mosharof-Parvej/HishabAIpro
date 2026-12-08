@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>{% block title %}HishabAI{% endblock %} · HishabAI</title>
+<title>{% filter tr_text %}{% block title %}HishabAI{% endblock %}{% endfilter %} · HishabAI</title>
 <script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="system")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23059669'/%3E%3Ctext x='32' y='45' font-size='36' font-weight='700' text-anchor='middle' fill='%23fff' font-family='Arial'%3E%E0%A7%B3%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,12 +34,13 @@
     </div>
   </aside>
 {% else %}
-  <header class="pubbar"><a class="brand" href="{% url 'login' %}" style="padding:0"><span class="logo">৳</span>HishabAI</a><a class="btn primary sm" href="{% url 'login' %}">{% tr "Log in" %}</a></header>
+  <header class="pubbar"><a class="brand" href="{% url 'login' %}" style="padding:0"><span class="logo">৳</span>HishabAI</a><div class="row-r">{% include "core/_toggles.html" %}<a class="btn primary sm" href="{% url 'login' %}">{% tr "Log in" %}</a></div></header>
 {% endif %}
   <main>
     <div class="top">
       <div>{% block header %}<h1>{% block heading %}{% endblock %}</h1><p class="muted" style="margin-top:4px">{% block sub %}{% endblock %}</p>{% endblock %}</div>
       {% if user.is_authenticated %}<div class="top-r">
+        {% include "core/_toggles.html" %}
         <div class="menu" data-menu>
           <button type="button" class="bellbtn" data-menu-btn data-seen-url="{% url 'api_notifications_seen' %}" aria-haspopup="true" aria-expanded="false" title="{% tr 'Reminders' %}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>{% if reminders_unread %}<b class="dotc" data-unread>{{ reminders_unread }}</b>{% endif %}</button>
           <div class="pop" role="menu">
@@ -77,8 +78,8 @@
   </main>
 </div>
 {{ reminders_data|json_script:"reminders-data" }}
-{{ ui_text|json_script:"ui-text" }}
 {% endblock %}
+{{ ui_text|json_script:"ui-text" }}
 <script src="{% static 'core/js/app.js' %}"></script>
 {% block scripts %}{% endblock %}
 </body></html>

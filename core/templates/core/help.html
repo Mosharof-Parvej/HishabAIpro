@@ -1,9 +1,22 @@
-{% extends "core/base.html" %}
+{% extends "core/base.html" %}{% load ui %}
 {% block title %}Help{% endblock %}
-{% block heading %}Help{% endblock %}
-{% block sub %}How HishabAI works{% endblock %}
+{% block heading %}{% tr "Help" %}{% endblock %}
+{% block sub %}{% tr "How HishabAI works" %}{% endblock %}
 {% block content %}
-<div class="card prose">
+{% if request.LANGUAGE_CODE == 'bn' %}<div class="card prose">
+  <h2>লিখে বা বলে লেনদেন যোগ করুন</h2>
+  <p>ড্যাশবোর্ডে বাংলা, English বা Banglish-এ লিখুন (অথবা 🎤 চেপে বলুন): <i>“আজ বাজারে ৫৫০ টাকা খরচ, tuition theke 6000 pelam”</i>। AI এটাকে আলাদা আলাদা লেনদেনে ভাগ করে, ক্যাটাগরি ও অ্যাকাউন্ট বেছে নেয় এবং আপনাকে যাচাই করতে দেখায়। <b>নিশ্চিত করুন ও সেভ করুন</b> চাপার আগে কিছুই সেভ হয় না।</p>
+  <h2>ধার-দেনা</h2>
+  <p>“Rahim ke 500 taka dhar dilam” বললে এটা আপনার খরচে নয়, <b>ধার-দেনা</b>-তে যাবে। কখন মনে করিয়ে দেওয়া হবে তা বেছে নিন (ওই দিন, বা ১, ৩ অথবা ৭ দিন আগে)। রিমাইন্ডার 🔔 বেলের নিচে দেখা যাবে।</p>
+  <h2>অ্যাকাউন্ট</h2>
+  <p>শুরুতে থাকে ক্যাশ, বিকাশ, নগদ, রকেট, ব্যাংক ও কার্ড। <b>অ্যাকাউন্ট</b> পেজে এগুলো এডিট করুন, বর্তমান ব্যালেন্স দিন, ব্যাংক বা ওয়ালেটের লোগো বেছে নিন, বা নতুন যোগ করুন।</p>
+  <h2>HishabAI-কে জিজ্ঞেস করুন</h2>
+  <p>জিজ্ঞেস করুন “গত মাসে খাবারে কত খরচ করেছি?” বা “bKash diye ki ki kinechi?”। মিলে যাওয়া লেনদেনগুলো আয়, খরচ ও ব্যালেন্সসহ দেখতে পাবেন। সংখ্যাগুলো সরাসরি আপনার রেকর্ড থেকে আসে।</p>
+  <h2>AI ব্যবহার</h2>
+  <p>প্রত্যেকের একটি দৈনিক AI সীমা আছে (“আজ AI: % ব্যবহৃত” হিসেবে দেখানো হয়)। এটা প্রতি ২৪ ঘণ্টায় নতুন হয়। নিজে লেনদেন যোগ করা, অ্যাকাউন্ট, ধার-দেনা ও রিপোর্টে এই সীমা খরচ হয় না।</p>
+  <h2>নাইট মোড ও ভাষা</h2>
+  <p>উপরের 🌙 বোতাম চাপলে নাইট মোড চালু/বন্ধ হয়। <b>EN / বাং</b> বোতাম দিয়ে ইংরেজি ও বাংলার মধ্যে বদলান।</p>
+</div>{% else %}<div class="card prose">
   <h2>Add transactions by typing or speaking</h2>
   <p>On the dashboard, write (or tap 🎤 and speak) in Bangla, English or Banglish: <i>“আজ বাজারে ৫৫০ টাকা খরচ, tuition theke 6000 pelam”</i>. AI splits it into transactions, picks categories and accounts, and shows them for you to review. Nothing is saved until you press <b>Confirm &amp; Save</b>.</p>
   <h2>Debts</h2>
@@ -14,5 +27,7 @@
   <p>Ask “how much did I spend on food last month?” or “bKash diye ki ki kinechi?”. You get the matching transactions with income, expense and balance. The numbers come straight from your records.</p>
   <h2>AI usage</h2>
   <p>Each person has a daily AI allowance (shown as “AI today: % used”). It resets on a rolling 24-hour basis. Manual entry, accounts, debts and reports never use it.</p>
-</div>
+  <h2>Night mode and language</h2>
+  <p>Tap the 🌙 button at the top to switch night mode on or off. Use the <b>EN / বাং</b> button to switch between English and Bangla.</p>
+</div>{% endif %}
 {% endblock %}

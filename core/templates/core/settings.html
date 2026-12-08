@@ -12,8 +12,8 @@
     <button class="btn primary">{% tr "Save" %}</button></form></div>
   <div class="grid" style="align-content:start">
     <div class="card"><h3>{% tr "Your data" %}</h3><p class="sm muted" style="margin-bottom:10px">{% tr "Download everything you've recorded." %}</p><a class="btn outline" href="{% url 'transactions_csv' %}">{% tr "Export all transactions (CSV)" %}</a></div>
-    <div class="card"><h3 class="expense">{% tr "Delete account" %}</h3><p class="sm muted" style="margin-bottom:10px">Permanently deletes your account and all records. Type your email to confirm.</p>
-      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete"><div class="field"><input name="confirm" placeholder="{{ user.email }}" autocomplete="off"></div><button class="btn danger">Delete my account</button></form></div>
+    <div class="card"><h3 class="expense">{% tr "Delete account" %}</h3><p class="sm muted" style="margin-bottom:10px">{% tr "Permanently deletes your account and all records. Type your email to confirm." %}</p>
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete"><div class="field"><input name="confirm" placeholder="{{ user.email }}" autocomplete="off"></div><button class="btn danger">{% tr "Delete my account" %}</button></form></div>
   </div>
 </div>
 {% endblock %}

@@ -260,3 +260,11 @@ code{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:.8125re
 .auth-l .perks li{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:99px;padding:5px 12px;font-size:.8125rem;font-weight:600}
 
 .nav a.nav-ask{font-weight:700;color:var(--text)}.nav a.nav-ask.active{color:var(--primary-d)}
+/* quick toggles: night mode + language, in the top bar and on public pages */
+.toggles{display:flex;align-items:center;gap:8px}.toggles form{margin:0}
+.tglbtn{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--text);cursor:pointer;padding:0;font:inherit;font-size:.75rem;font-weight:700}
+.tglbtn:hover{background:var(--hover)}.tglbtn svg{width:17px;height:17px}.tglbtn .sun{display:none}
+:root[data-theme=dark] .tglbtn .sun{display:block}:root[data-theme=dark] .tglbtn .moon{display:none}
+@media(prefers-color-scheme:dark){:root[data-theme=system] .tglbtn .sun{display:block}:root[data-theme=system] .tglbtn .moon{display:none}}
+.pubbar .row-r{display:flex;align-items:center;gap:10px}
+.auth-r{position:relative}.auth-tg{position:absolute;top:18px;right:18px}

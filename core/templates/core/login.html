@@ -1,41 +1,44 @@
-{% extends "core/base.html" %}{% load static %}
+{% extends "core/base.html" %}{% load static ui %}
 {% block title %}{% if mode == 'signup' %}Sign up{% else %}Log in{% endif %}{% endblock %}
 {% block body %}
 <div class="auth">
   <section class="auth-l">
     <div class="brand" style="padding:0"><span class="logo">৳</span>HishabAI</div>
-    <h2>Track your money<br>just by saying<br>or typing.</h2>
-    <p class="lead">In <b>Bangla</b>, <b>English</b> or <b>Banglish</b> — AI records, categorizes and analyzes it for you.</p>
+    {% if request.LANGUAGE_CODE == 'bn' %}<h2>শুধু বলে বা লিখেই<br>রাখুন টাকার হিসাব।</h2>
+    <p class="lead"><b>বাংলা</b>, <b>English</b> বা <b>Banglish</b>-এ — AI নিজেই লিখে রাখে, ক্যাটাগরি করে আর বিশ্লেষণ করে।</p>
+    {% else %}<h2>Track your money<br>just by saying<br>or typing.</h2>
+    <p class="lead">In <b>Bangla</b>, <b>English</b> or <b>Banglish</b> — AI records, categorizes and analyzes it for you.</p>{% endif %}
     <div class="demo">
-      <span class="sm muted">Try saying or typing:</span>
+      <span class="sm muted">{% tr "Try saying or typing:" %}</span>
       <div class="say"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v4M8 22h8"/></svg><span>আজ বাজারে ৫৪০ টাকা খরচ হলো, রিকশা ৮০</span></div>
       <div class="say alt"><span>gotokal lunch 250, tuition theke 6000 pelam</span></div>
     </div>
     <div class="demo">
-      <span class="sm muted"><span class="spark">✦</span> AI added 3 entries</span>
-      <div class="got"><span>🛒 Groceries <i>· Expense</i></span><b class="expense">−৳540</b></div>
-      <div class="got"><span>🚌 Transport <i>· Expense</i></span><b class="expense">−৳80</b></div>
-      <div class="got"><span>📚 Tuition <i>· Income</i></span><b class="income">+৳6,000</b></div>
+      <span class="sm muted"><span class="spark">✦</span> {% tr "AI added 3 entries" %}</span>
+      <div class="got"><span>🛒 {% tr "Groceries" %} <i>· {% tr "Expense" %}</i></span><b class="expense">−৳540</b></div>
+      <div class="got"><span>🚌 {% tr "Transport" %} <i>· {% tr "Expense" %}</i></span><b class="expense">−৳80</b></div>
+      <div class="got"><span>📚 {% tr "Tuition" %} <i>· {% tr "Income" %}</i></span><b class="income">+৳6,000</b></div>
     </div>
-    <ul class="perks"><li>🎤 Speak or type</li><li>🏦 bKash · Nagad · banks</li><li>🔔 Debt reminders</li></ul>
-    <p class="sm" style="opacity:.9">{{ TRIAL_DAYS }}-day free trial · No card required · Your data stays yours</p>
+    <ul class="perks"><li>🎤 {% tr "Speak or type" %}</li><li>🏦 {% tr "bKash · Nagad · banks" %}</li><li>🔔 {% tr "Debt reminders" %}</li></ul>
+    <p class="sm" style="opacity:.9">{{ TRIAL_DAYS }}{% tr "-day free trial" %} · {% tr "No card required" %} · {% tr "Your data stays yours" %}</p>
   </section>
   <section class="auth-r">
+    <div class="auth-tg">{% include "core/_toggles.html" %}</div>
     <form method="post" novalidate>{% csrf_token %}
-      <h1>{% if mode == 'signup' %}Create your account{% else %}Welcome back{% endif %}</h1>
-      <p class="muted" style="margin-bottom:20px">{% if mode == 'signup' %}Start your {{ TRIAL_DAYS }}-day free trial.{% else %}Log in to continue tracking your expenses.{% endif %}</p>
+      <h1>{% if mode == 'signup' %}{% tr "Create your account" %}{% else %}{% tr "Welcome back" %}{% endif %}</h1>
+      <p class="muted" style="margin-bottom:20px">{% if mode == 'signup' %}{% tr "Start your free trial" %} ({{ TRIAL_DAYS }} {% tr "days" %}).{% else %}{% tr "Log in to continue tracking your expenses." %}{% endif %}</p>
       {% for m in messages %}<div class="msg error" style="margin-bottom:12px">{{ m }}</div>{% endfor %}
       {% if error %}<div class="msg error" style="margin-bottom:12px">{{ error }}</div>{% endif %}
       <input type="hidden" name="next" value="{{ request.GET.next }}">
-      {% if mode == 'signup' %}<div class="field"><label>Name</label><input name="name" autocomplete="name" placeholder="Your name"></div>{% endif %}
-      <div class="field"><label>Email</label><input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></div>
-      <div class="field"><label>Password</label><input type="password" name="password" required autocomplete="{% if mode == 'signup' %}new-password{% else %}current-password{% endif %}" placeholder="{% if mode == 'signup' %}At least 8 characters{% else %}Your password{% endif %}"></div>
-      {% if mode == 'login' %}<label class="row" style="font-weight:400"><input type="checkbox" name="remember" value="1" checked style="width:auto"> Remember me</label><br>{% endif %}
-      <button class="btn primary block">{% if mode == 'signup' %}Create account{% else %}Log in{% endif %}</button>
-      {% if google %}<div class="divider">or</div><a class="btn block" href="{% url 'google_start' %}">Continue with Google</a>{% endif %}
+      {% if mode == 'signup' %}<div class="field"><label>{% tr "Name" %}</label><input name="name" autocomplete="name" placeholder="{% tr 'Your name' %}"></div>{% endif %}
+      <div class="field"><label>{% tr "Email" %}</label><input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></div>
+      <div class="field"><label>{% tr "Password" %}</label><input type="password" name="password" required autocomplete="{% if mode == 'signup' %}new-password{% else %}current-password{% endif %}" placeholder="{% if mode == 'signup' %}{% tr 'At least 8 characters' %}{% else %}{% tr 'Your password' %}{% endif %}"></div>
+      {% if mode == 'login' %}<label class="row" style="font-weight:400"><input type="checkbox" name="remember" value="1" checked style="width:auto"> {% tr "Remember me" %}</label><br>{% endif %}
+      <button class="btn primary block">{% if mode == 'signup' %}{% tr "Create account" %}{% else %}{% tr "Log in" %}{% endif %}</button>
+      {% if google %}<div class="divider">{% tr "or" %}</div><a class="btn block" href="{% url 'google_start' %}">{% tr "Continue with Google" %}</a>{% endif %}
       <p class="sm muted" style="text-align:center;margin-top:18px">
-        {% if mode == 'signup' %}Have an account? <a class="income" href="{% url 'login' %}"><b>Log in</b></a>
-        {% else %}New here? <a class="income" href="{% url 'signup' %}"><b>Create a free account</b></a>{% endif %}</p>
+        {% if mode == 'signup' %}{% tr "Have an account?" %} <a class="income" href="{% url 'login' %}"><b>{% tr "Log in" %}</b></a>
+        {% else %}{% tr "New here?" %} <a class="income" href="{% url 'signup' %}"><b>{% tr "Create a free account" %}</b></a>{% endif %}</p>
     </form>
   </section>
 </div>

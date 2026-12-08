@@ -1,36 +1,36 @@
 {% extends "core/base.html" %}{% load ui %}
 {% block title %}Transactions{% endblock %}
-{% block heading %}Transactions{% endblock %}
-{% block sub %}Every income and expense you've recorded{% endblock %}
+{% block heading %}{% tr "Transactions" %}{% endblock %}
+{% block sub %}{% tr "Every income and expense you've recorded" %}{% endblock %}
 {% block content %}
 <div class="card">
   <form class="row wrap" style="margin-bottom:12px">
-    <input name="q" value="{{ f.q }}" placeholder="Search notes" style="width:200px">
-    <select name="kind" style="width:130px"><option value="">All types</option><option value="expense" {% if f.kind == 'expense' %}selected{% endif %}>Expense</option><option value="income" {% if f.kind == 'income' %}selected{% endif %}>Income</option></select>
-    <select name="cat" style="width:170px"><option value="">All categories</option>{% for c in cats %}<option value="{{ c.id }}" {% if f.cat == c.id|stringformat:"s" %}selected{% endif %}>{{ c.label }}</option>{% endfor %}</select>
-    <select name="acc" style="width:150px"><option value="">All accounts</option>{% for a in accts %}<option value="{{ a.id }}" {% if f.acc == a.id|stringformat:"s" %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select>
-    <label class="row sm" style="margin:0;font-weight:500">From <input type="date" name="from" value="{{ f.from }}" style="width:150px"></label>
-    <label class="row sm" style="margin:0;font-weight:500">To <input type="date" name="to" value="{{ f.to }}" style="width:150px"></label>
-    <button class="btn">Filter</button>
-    {% if request.GET %}<a class="btn" href="{% url 'transactions' %}">Clear</a>{% endif %}
-    <a class="btn outline" href="{% url 'transactions_csv' %}?{{ qs }}" style="margin-left:auto">Export CSV</a>
-    <a class="btn" href="{% url 'transaction_add' %}">+ Add manually</a>
-    <a class="btn primary" href="{% url 'smart_entry' %}">✦ Add with AI</a>
+    <input name="q" value="{{ f.q }}" placeholder="{% tr 'Search notes' %}" style="width:200px">
+    <select name="kind" style="width:130px"><option value="">{% tr "All types" %}</option><option value="expense" {% if f.kind == 'expense' %}selected{% endif %}>{% tr "Expense" %}</option><option value="income" {% if f.kind == 'income' %}selected{% endif %}>{% tr "Income" %}</option></select>
+    <select name="cat" style="width:170px"><option value="">{% tr "All categories" %}</option>{% for c in cats %}<option value="{{ c.id }}" {% if f.cat == c.id|stringformat:"s" %}selected{% endif %}>{{ c.label }}</option>{% endfor %}</select>
+    <select name="acc" style="width:150px"><option value="">{% tr "All accounts" %}</option>{% for a in accts %}<option value="{{ a.id }}" {% if f.acc == a.id|stringformat:"s" %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select>
+    <label class="row sm" style="margin:0;font-weight:500">{% tr "From" %} <input type="date" name="from" value="{{ f.from }}" style="width:150px"></label>
+    <label class="row sm" style="margin:0;font-weight:500">{% tr "To" %} <input type="date" name="to" value="{{ f.to }}" style="width:150px"></label>
+    <button class="btn">{% tr "Filter" %}</button>
+    {% if request.GET %}<a class="btn" href="{% url 'transactions' %}">{% tr "Clear" %}</a>{% endif %}
+    <a class="btn outline" href="{% url 'transactions_csv' %}?{{ qs }}" style="margin-left:auto">{% tr "Export CSV" %}</a>
+    <a class="btn" href="{% url 'transaction_add' %}">+ {% tr "Add manually" %}</a>
+    <a class="btn primary" href="{% url 'smart_entry' %}">✦ {% tr "Add with AI" %}</a>
   </form>
-  <div class="row wrap sm" style="margin-bottom:10px;gap:18px"><span class="muted">{{ sums.count }} transaction{{ sums.count|pluralize }}</span>
-    <span>Income <b class="income">{{ sums.income|taka }}</b></span><span>Expense <b class="expense">{{ sums.expense|taka }}</b></span><span>Balance <b>{{ sums.balance|taka }}</b></span></div>
+  <div class="row wrap sm" style="margin-bottom:10px;gap:18px"><span class="muted">{{ sums.count }} {% if request.LANGUAGE_CODE == 'bn' %}টি লেনদেন{% else %}transaction{{ sums.count|pluralize }}{% endif %}</span>
+    <span>{% tr "Income" %} <b class="income">{{ sums.income|taka }}</b></span><span>{% tr "Expense" %} <b class="expense">{{ sums.expense|taka }}</b></span><span>{% tr "Balance" %} <b>{{ sums.balance|taka }}</b></span></div>
   <div style="overflow-x:auto"><table>
-    <thead><tr><th>Date</th><th>Note</th><th>Category</th><th>Account</th><th class="right">Amount</th><th></th></tr></thead>
+    <thead><tr><th>{% tr "Date" %}</th><th>{% tr "Note" %}</th><th>{% tr "Category" %}</th><th>{% tr "Account" %}</th><th class="right">{% tr "Amount" %}</th><th></th></tr></thead>
     {% for t in page %}<tr>
       <td class="muted">{{ t.date|date:"j M Y" }}</td>
       <td>{{ t.note|default:"—" }}{% if t.ai_generated %} <span class="tag">AI</span>{% endif %}</td>
       <td><span class="row"><i class="dot" style="background:{{ t.category.color|default:'#94A3B8' }}"></i>{{ t.category.label|default:"—" }}</span></td>
       <td>{% if t.account %}<span class="row">{% include "core/_logo.html" with a=t.account cls="sm" %}{{ t.account.name }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
       <td class="right"><b class="{{ t.kind }}">{% if t.kind == 'expense' %}−{% else %}+{% endif %}{{ t.amount|taka:2 }}</b></td>
-      <td class="right"><form method="post" action="{% url 'transaction_delete' t.pk %}" onsubmit="return confirm('Delete this transaction?')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn sm danger">Delete</button></form></td>
-    </tr>{% empty %}<tr><td colspan="6" class="muted">No transactions found.</td></tr>{% endfor %}
+      <td class="right"><form method="post" action="{% url 'transaction_delete' t.pk %}" onsubmit="return confirm('{% trjs "Delete this transaction?" %}')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn sm danger">{% tr "Delete" %}</button></form></td>
+    </tr>{% empty %}<tr><td colspan="6" class="muted">{% tr "No transactions found." %}</td></tr>{% endfor %}
   </table></div>
-  {% if page.paginator.num_pages > 1 %}<div class="row between" style="margin-top:14px"><span class="sm muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-    <span class="row">{% if page.has_previous %}<a class="btn sm" href="?{{ qs }}&page={{ page.previous_page_number }}">← Prev</a>{% endif %}{% if page.has_next %}<a class="btn sm" href="?{{ qs }}&page={{ page.next_page_number }}">Next →</a>{% endif %}</span></div>{% endif %}
+  {% if page.paginator.num_pages > 1 %}<div class="row between" style="margin-top:14px"><span class="sm muted">{% tr "Page" %} {{ page.number }} / {{ page.paginator.num_pages }}</span>
+    <span class="row">{% if page.has_previous %}<a class="btn sm" href="?{{ qs }}&page={{ page.previous_page_number }}">{% tr "← Prev" %}</a>{% endif %}{% if page.has_next %}<a class="btn sm" href="?{{ qs }}&page={{ page.next_page_number }}">{% tr "Next →" %}</a>{% endif %}</span></div>{% endif %}
 </div>
 {% endblock %}

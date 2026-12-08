@@ -1,26 +1,26 @@
 {% load ui %}{% for r in rows %}
 <div class="debt {{ r.status }}">
-  <div class="row between"><b>{{ r.debt.person }}{% if r.status == 'settled' %} <span class="sm muted">· {% if r.debt.direction == 'borrowed' %}I repaid{% else %}They repaid me{% endif %}</span>{% endif %}</b>
-    <span>{% if r.status == 'settled' %}<span class="pill income">✓ Closed</span>{% elif r.status == 'overdue' %}<span class="pill expense">{{ r.days|stringformat:"d"|cut:"-" }}d overdue</span>{% elif r.status == 'due_soon' %}<span class="pill warnp">{% if r.days == 0 %}Due today{% else %}Due in {{ r.days }}d{% endif %}</span>{% endif %}</span></div>
-  <div class="row between sm"><span class="muted">{{ r.debt.amount|taka }} · {{ r.debt.date|date:"j M Y" }}{% if r.debt.due_date %} · repay by {{ r.debt.due_date|date:"j M Y" }}{% endif %}{% if r.debt.account %} · {{ r.debt.account.name }}{% endif %}</span>
-    {% if r.status == 'settled' %}<b>{% if r.closed_on %}Repaid {{ r.closed_on|date:"j M Y" }}{% else %}Repaid{% endif %}</b>{% else %}<b>{{ r.remaining|taka }} left</b>{% endif %}</div>
+  <div class="row between"><b>{{ r.debt.person }}{% if r.status == 'settled' %} <span class="sm muted">· {% if r.debt.direction == 'borrowed' %}{% tr "I repaid" %}{% else %}{% tr "They repaid me" %}{% endif %}</span>{% endif %}</b>
+    <span>{% if r.status == 'settled' %}<span class="pill income">✓ {% tr "Closed" %}</span>{% elif r.status == 'overdue' %}<span class="pill expense">{{ r.days|stringformat:"d"|cut:"-" }}d {% tr "overdue" %}</span>{% elif r.status == 'due_soon' %}<span class="pill warnp">{% if r.days == 0 %}{% tr "Due today" %}{% else %}{% tr "in" %} {{ r.days }}d{% endif %}</span>{% endif %}</span></div>
+  <div class="row between sm"><span class="muted">{{ r.debt.amount|taka }} · {{ r.debt.date|date:"j M Y" }}{% if r.debt.due_date %} · {% tr "repay by" %} {{ r.debt.due_date|date:"j M Y" }}{% endif %}{% if r.debt.account %} · {{ r.debt.account.name }}{% endif %}</span>
+    {% if r.status == 'settled' %}<b>{% tr "Repaid" %}{% if r.closed_on %} {{ r.closed_on|date:"j M Y" }}{% endif %}</b>{% else %}<b>{{ r.remaining|taka }} {% tr "left" %}</b>{% endif %}</div>
   {% if r.status != 'settled' %}
-  <form method="post" action="{% url 'debt_remind' r.debt.pk %}" class="row sm wrap">{% csrf_token %}<span class="muted">🔔 Remind</span>
+  <form method="post" action="{% url 'debt_remind' r.debt.pk %}" class="row sm wrap">{% csrf_token %}<span class="muted">🔔 {% tr "Remind" %}</span>
     <select name="remind_days" data-remind data-auto style="width:170px;padding:4px 8px">
-      <option value="" {% if r.debt.remind_days is None and not r.debt.remind_on %}selected{% endif %}>No reminder</option>
-      <option value="0" {% if r.debt.remind_days == 0 %}selected{% endif %}>On the due date</option>
-      <option value="1" {% if r.debt.remind_days == 1 %}selected{% endif %}>1 day before</option>
-      <option value="3" {% if r.debt.remind_days == 3 %}selected{% endif %}>3 days before</option>
-      <option value="7" {% if r.debt.remind_days == 7 %}selected{% endif %}>7 days before</option>
-      <option value="date" {% if r.debt.remind_on %}selected{% endif %}>On a specific date…</option></select>
+      <option value="" {% if r.debt.remind_days is None and not r.debt.remind_on %}selected{% endif %}>{% tr "No reminder" %}</option>
+      <option value="0" {% if r.debt.remind_days == 0 %}selected{% endif %}>{% tr "On the due date" %}</option>
+      <option value="1" {% if r.debt.remind_days == 1 %}selected{% endif %}>{% tr "1 day before" %}</option>
+      <option value="3" {% if r.debt.remind_days == 3 %}selected{% endif %}>{% tr "3 days before" %}</option>
+      <option value="7" {% if r.debt.remind_days == 7 %}selected{% endif %}>{% tr "7 days before" %}</option>
+      <option value="date" {% if r.debt.remind_on %}selected{% endif %}>{% tr "On a specific date…" %}</option></select>
     <input type="date" name="remind_on" class="remind-date" value="{{ r.debt.remind_on|date:'Y-m-d' }}" {% if not r.debt.remind_on %}hidden{% endif %} style="width:150px;padding:4px 8px">
-    <button class="btn sm outline remind-set" {% if not r.debt.remind_on %}hidden{% endif %}>Set</button>
-    {% if r.debt.remind_on %}<span class="muted">· from {{ r.debt.remind_on|date:"j M Y" }}</span>{% endif %}</form>
+    <button class="btn sm outline remind-set" {% if not r.debt.remind_on %}hidden{% endif %}>{% tr "Set" %}</button>
+    {% if r.debt.remind_on %}<span class="muted">· {% tr "from" %} {{ r.debt.remind_on|date:"j M Y" }}</span>{% endif %}</form>
   {% endif %}
   {% if r.debt.note %}<div class="sm muted">{{ r.debt.note }}</div>{% endif %}
   <div class="bar"><i style="width:{% widthratio r.paid r.debt.amount 100 %}%"></i></div>
   <div class="row between">
-    {% if r.status != 'settled' %}<form method="post" action="{% url 'debt_pay' r.debt.pk %}" class="row">{% csrf_token %}<input name="amount" type="number" min="0.01" step="0.01" max="{{ r.remaining }}" placeholder="Repayment ৳" required style="width:130px"><button class="btn sm outline">{% if r.debt.direction == 'borrowed' %}I repaid{% else %}They repaid{% endif %}</button></form>{% else %}<span></span>{% endif %}
-    <form method="post" action="{% url 'debt_delete' r.debt.pk %}" onsubmit="return confirm('Delete this debt and its repayments?')">{% csrf_token %}<button class="btn sm danger">Delete</button></form></div>
+    {% if r.status != 'settled' %}<form method="post" action="{% url 'debt_pay' r.debt.pk %}" class="row">{% csrf_token %}<input name="amount" type="number" min="0.01" step="0.01" max="{{ r.remaining }}" placeholder="{% tr 'Repayment ৳' %}" required style="width:130px"><button class="btn sm outline">{% if r.debt.direction == 'borrowed' %}{% tr "I repaid" %}{% else %}{% tr "They repaid" %}{% endif %}</button></form>{% else %}<span></span>{% endif %}
+    <form method="post" action="{% url 'debt_delete' r.debt.pk %}" onsubmit="return confirm('{% trjs "Delete this debt and its repayments?" %}')">{% csrf_token %}<button class="btn sm danger">{% tr "Delete" %}</button></form></div>
 </div>
-{% empty %}<p class="muted">Nothing here.</p>{% endfor %}
+{% empty %}<p class="muted">{% tr "Nothing here." %}</p>{% endfor %}

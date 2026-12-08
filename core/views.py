@@ -41,15 +41,15 @@ def ai_endpoint(view):
     @wraps(view)
     def wrapper(request, *a, **kw):
         if not request.user.is_authenticated:
-            return JsonResponse({"error": "Please log in."}, status=401)
+            return JsonResponse({"error": i18n.tr("Please log in.")}, status=401)
         if not request.user.has_access:
-            return JsonResponse({"error": "Your free trial has ended. Please subscribe to keep using AI."}, status=402)
+            return JsonResponse({"error": i18n.tr("Your free trial has ended. Please subscribe to keep using AI.")}, status=402)
         try:
             resp = view(request, *a, **kw)
         except ai.AIQuotaExceeded as e:
             resp = JsonResponse({"error": str(e)}, status=429)
         except ai.AIUnavailable as e:
-            resp = JsonResponse({"error": f"AI is unavailable right now. {e}"}, status=503)
+            resp = JsonResponse({"error": i18n.tr("AI is unavailable right now.") + f" {e}"}, status=503)
         resp["X-AI-Used"] = str(services.ai_usage(request.user)["used"])  # lets the page update its usage meter live
         return resp
 
@@ -139,7 +139,7 @@ def login_view(request):
             if not request.POST.get("remember"):
                 request.session.set_expiry(0)
             return redirect(_safe_next(request))
-        error = "Wrong email or password."
+        error = i18n.tr("Wrong email or password.")
     return render(request, "core/login.html", {"error": error, "google": bool(settings.GOOGLE_CLIENT_ID), "mode": "login"})
 
 
@@ -154,10 +154,10 @@ def signup_view(request):
         try:
             validate_email(email)
             if User.objects.filter(email=email).exists():
-                raise ValidationError("An account with this email already exists.")
+                raise ValidationError(i18n.tr("An account with this email already exists."))
             validate_password(password)
         except ValidationError as e:
-            error = " ".join(e.messages)
+            error = i18n.tr(" ").join(e.messages)
         else:
             user = User.objects.create_user(email, password, name=name)
             login(request, user)
@@ -173,7 +173,7 @@ def logout_view(request):
 
 def google_start(request):
     if not settings.GOOGLE_CLIENT_ID:
-        messages.error(request, "Google sign-in is not configured.")
+        messages.error(request, i18n.tr("Google sign-in is not configured."))
         return redirect("login")
     state = secrets.token_urlsafe(24)
     request.session["google_state"] = state
@@ -192,7 +192,7 @@ def google_callback(request):
     fail = lambda m: (messages.error(request, m), redirect("login"))[1]  # noqa: E731
     state = request.session.pop("google_state", None)
     if not state or state != request.GET.get("state") or "code" not in request.GET:
-        return fail("Google sign-in failed. Please try again.")
+        return fail(i18n.tr("Google sign-in failed. Please try again."))
     try:
         tok = requests.post(
             "https://oauth2.googleapis.com/token",
@@ -212,10 +212,10 @@ def google_callback(request):
             timeout=15,
         ).json()
     except (requests.RequestException, KeyError, ValueError):
-        return fail("Google sign-in failed. Please try again.")
+        return fail(i18n.tr("Google sign-in failed. Please try again."))
     email = (info.get("email") or "").lower()
     if not email or not info.get("email_verified"):
-        return fail("Your Google email is not verified.")
+        return fail(i18n.tr("Your Google email is not verified."))
     user = User.objects.filter(email=email).first()
     if not user:
         user = User.objects.create_user(email, None, name=info.get("name", "")[:80])
@@ -283,12 +283,12 @@ def api_insight(request):
 def api_transcribe(request):
     f = request.FILES.get("audio")
     if not f or f.size < 500:
-        return JsonResponse({"error": "I couldn't hear anything. Try again."}, status=400)
+        return JsonResponse({"error": i18n.tr("I couldn't hear anything. Try again.")}, status=400)
     if f.size > 4_000_000 or not (f.content_type or "").startswith(("audio/", "video/webm")):
-        return JsonResponse({"error": "That recording is too long or not audio."}, status=400)
+        return JsonResponse({"error": i18n.tr("That recording is too long or not audio.")}, status=400)
     text = ai.transcribe(request.user, f.read(), f.content_type)[:2000]
     if not text:
-        return JsonResponse({"error": "I couldn't hear anything. Try again."}, status=422)
+        return JsonResponse({"error": i18n.tr("I couldn't hear anything. Try again.")}, status=422)
     return JsonResponse({"text": text})
 
 
@@ -307,10 +307,10 @@ def smart_entry(request):
 def api_extract(request):
     text = str(body_json(request).get("text", "")).strip()
     if not text:
-        return JsonResponse({"error": "Write something first."}, status=400)
+        return JsonResponse({"error": i18n.tr("Write something first.")}, status=400)
     rows = ai.extract_transactions(request.user, text, category_names(request.user), account_names(request.user))
     if not rows:
-        return JsonResponse({"error": "I couldn't find any transaction in that text."}, status=422)
+        return JsonResponse({"error": i18n.tr("I couldn't find any transaction in that text.")}, status=422)
     return JsonResponse({"transactions": rows})
 
 
@@ -319,7 +319,7 @@ def api_extract(request):
 def api_save_transactions(request):
     items = body_json(request).get("transactions")
     if not isinstance(items, list) or not 0 < len(items) <= 50:
-        return JsonResponse({"error": "Nothing to save."}, status=400)
+        return JsonResponse({"error": i18n.tr("Nothing to save.")}, status=400)
     cats = {(c.kind, c.name): c for c in Category.objects.filter(user=request.user)}
     accts = {a.name: a for a in Account.objects.filter(user=request.user)}
     today = timezone.localdate()
@@ -332,14 +332,14 @@ def api_save_transactions(request):
             person = str(t.get("note", "")).strip()[:80]
             due = parse_date(t.get("due_date")) if t.get("due_date") else None
             if amount is None or d is None or d > today + timedelta(days=1) or not person or (due and due < d):
-                return JsonResponse({"error": f"Row {i}: enter the person, a valid amount and a repay date after the loan date."}, status=400)
+                return JsonResponse({"error": i18n.tr("Row {i}: enter the person, a valid amount and a repay date after the loan date.").format(i=i)}, status=400)
             rd, ro = parse_remind(t.get("remind_days"), due, t.get("remind_on"))
             debts.append(Debt(user=request.user, direction=kind, person=person, amount=amount, date=d, due_date=due,
                               remind_days=rd, remind_on=ro, account=accts.get(t.get("account"))))
             continue
         cat = cats.get((kind, t.get("category")))
         if kind not in ("expense", "income") or amount is None or cat is None or d is None or d > today + timedelta(days=1):
-            return JsonResponse({"error": f"Row {i} has an invalid amount, category or date."}, status=400)
+            return JsonResponse({"error": i18n.tr("Row {i} has an invalid amount, category or date.").format(i=i)}, status=400)
         conf = t.get("confidence")
         objs.append(Transaction(
             user=request.user, kind=kind, amount=amount, category=cat, account=accts.get(t.get("account")), date=d,
@@ -404,11 +404,11 @@ def transaction_add(request):
         cat = Category.objects.filter(user=request.user, pk=p.get("category") or 0, kind=kind).first() if p.get("category", "").isdigit() else None
         d = parse_date(p.get("date"))
         if kind not in ("expense", "income") or amount is None or cat is None or d is None or d > today:
-            ctx.update(v=p, sel=p.get("account", ""), error="Please enter a valid type, amount, category and a date that is not in the future.")
+            ctx.update(v=p, sel=p.get("account", ""), error=i18n.tr("Please enter a valid type, amount, category and a date that is not in the future."))
             return render(request, "core/transaction_add.html", ctx)
         Transaction.objects.create(user=request.user, kind=kind, amount=amount, category=cat,
                                    account=user_account(request.user, p.get("account")), date=d, note=p.get("note", "").strip()[:200])
-        messages.success(request, "Transaction added.")
+        messages.success(request, i18n.tr("Transaction added."))
         return redirect("transaction_add" if p.get("again") else "transactions")
     return render(request, "core/transaction_add.html", ctx)
 
@@ -417,7 +417,7 @@ def transaction_add(request):
 @login_required
 def transaction_delete(request, pk):
     Transaction.objects.filter(user=request.user, pk=pk).delete()
-    messages.success(request, "Transaction deleted.")
+    messages.success(request, i18n.tr("Transaction deleted."))
     return redirect(request.POST.get("next") if url_has_allowed_host_and_scheme(request.POST.get("next"), {request.get_host()}) else "transactions")
 
 
@@ -478,7 +478,7 @@ def budgets_save(request):
         v = money(raw)
         if v is not None:
             Budget.objects.update_or_create(user=request.user, category=c, defaults={"limit": v})
-    messages.success(request, "Budgets saved.")
+    messages.success(request, i18n.tr("Budgets saved."))
     return redirect("budgets")
 
 
@@ -491,13 +491,13 @@ def categories_add(request):
     name, kind = request.POST.get("name", "").strip()[:40], request.POST.get("kind")
     emoji = request.POST.get("emoji", "").strip()[:8]
     if not name or kind not in ("expense", "income"):
-        messages.error(request, "Enter a category name and type.")
+        messages.error(request, i18n.tr("Enter a category name and type."))
     elif Category.objects.filter(user=request.user, name__iexact=name).exists():
-        messages.error(request, f"You already have a category named “{name}”.")
+        messages.error(request, i18n.tr("You already have a category named “{name}”.").format(name=name))
     else:
         n = Category.objects.filter(user=request.user).count()
         Category.objects.create(user=request.user, name=name, kind=kind, emoji=emoji or "🏷️", color=CATEGORY_COLORS[n % len(CATEGORY_COLORS)])
-        messages.success(request, f"Category “{name}” added.")
+        messages.success(request, i18n.tr("Category “{name}” added.").format(name=name))
     return redirect("budgets")
 
 
@@ -529,9 +529,9 @@ def ask(request):
 def _filter_labels(f):
     out = []
     if f["date_from"] or f["date_to"]:
-        out.append(f"{f['date_from'] or '…'} → {f['date_to'] or 'today'}")
+        out.append(f"{f['date_from'] or '…'} → {f['date_to'] or i18n.tr('today')}")
     if f["kind"]:
-        out.append(f["kind"].title())
+        out.append(i18n.tr(f["kind"].title()))
     out += f["categories"] + f["accounts"]
     if f["search"]:
         out.append(f"“{f['search']}”")
@@ -543,7 +543,7 @@ def _filter_labels(f):
 def api_ask(request):
     q = str(body_json(request).get("question", "")).strip()[:500]
     if not q:
-        return JsonResponse({"error": "Type a question."}, status=400)
+        return JsonResponse({"error": i18n.tr("Type a question.")}, status=400)
     user, today = request.user, timezone.localdate()
     f = ai.parse_query(user, q, category_names(user), account_names(user))
     if f["intent"] == "debts":
@@ -588,22 +588,22 @@ def accounts_add(request):
     kind, key = p.get("kind"), p.get("provider", "")
     fail = lambda m: redirect(reverse("accounts") + "?" + urlencode({"error": m}))  # noqa: E731
     if kind not in dict(Account.KINDS):
-        return fail("Choose an account type.")
+        return fail(i18n.tr("Choose an account type."))
     if kind == "cash":
         key = "cash"
     elif catalog.PROVIDERS.get(key, {}).get("kind") != kind:
-        return fail("Choose a bank, wallet or card from the list.")
+        return fail(i18n.tr("Choose a bank, wallet or card from the list."))
     name = (p.get("name") or catalog.PROVIDERS[key]["name"]).strip()[:60]
     try:
         opening = Decimal(p.get("opening_balance") or "0").quantize(Decimal("0.01"))
         if abs(opening) > Decimal("99999999999"):
             raise InvalidOperation
     except InvalidOperation:
-        return fail("Opening balance must be a number.")
+        return fail(i18n.tr("Opening balance must be a number."))
     if Account.objects.filter(user=request.user, name__iexact=name).exists():
-        return fail(f"You already have an account named “{name}”.")
+        return fail(i18n.tr("You already have an account named “{name}”.").format(name=name))
     Account.objects.create(user=request.user, kind=kind, provider=key, name=name, opening_balance=opening)
-    messages.success(request, f"{name} added.")
+    messages.success(request, i18n.tr("{name} added.").format(name=name))
     return redirect("accounts")
 
 
@@ -617,23 +617,23 @@ def accounts_edit(request, pk):
     fail = lambda m: redirect(reverse("accounts") + "?" + urlencode({"error": m}))  # noqa: E731
     name = (p.get("name") or acc.name).strip()[:60]
     if Account.objects.filter(user=request.user, name__iexact=name).exclude(pk=acc.pk).exists():
-        return fail(f"You already have an account named “{name}”.")
+        return fail(i18n.tr("You already have an account named “{name}”.").format(name=name))
     key = p.get("provider", acc.provider)
     if acc.kind == "cash":
         key = "cash"
     elif key and catalog.PROVIDERS.get(key, {}).get("kind") != acc.kind:
-        return fail("That bank, wallet or card does not match this account type.")
+        return fail(i18n.tr("That bank, wallet or card does not match this account type."))
     try:  # the user types the CURRENT balance; store the opening balance that produces it
         wanted = Decimal(p.get("balance") or "0").quantize(Decimal("0.01"))
         if abs(wanted) > Decimal("99999999999"):
             raise InvalidOperation
     except InvalidOperation:
-        return fail("Balance must be a number.")
+        return fail(i18n.tr("Balance must be a number."))
     current = dict(services.account_balances(request.user))[acc]
     acc.opening_balance += wanted - current
     acc.name, acc.provider = name, key
     acc.save(update_fields=["name", "provider", "opening_balance"])
-    messages.success(request, f"{name} updated.")
+    messages.success(request, i18n.tr("{name} updated.").format(name=name))
     return redirect("accounts")
 
 
@@ -643,7 +643,7 @@ def accounts_delete(request, pk):
     acc = Account.objects.filter(user=request.user, pk=pk).first()
     if acc:
         acc.delete()  # its transactions stay, just unassigned
-        messages.success(request, f"{acc.name} removed. Its transactions were kept.")
+        messages.success(request, i18n.tr("{name} removed. Its transactions were kept.").format(name=acc.name))
     return redirect("accounts")
 
 
@@ -672,16 +672,16 @@ def debt_add(request):
     d = parse_date(p.get("date"), today)
     due = parse_date(p.get("due_date")) if p.get("due_date") else None
     if p.get("direction") not in ("borrowed", "lent") or not person or amount is None:
-        return fail("Enter who, how much and whether you borrowed or lent.")
+        return fail(i18n.tr("Enter who, how much and whether you borrowed or lent."))
     if due and due < d:
-        return fail("The due date cannot be before the date of the loan.")
+        return fail(i18n.tr("The due date cannot be before the date of the loan."))
     rd, ro = parse_remind(p.get("remind_days"), due, p.get("remind_on"))
     if p.get("remind_days") == "date" and ro is None:
-        return fail("Pick the date you want to be reminded on.")
+        return fail(i18n.tr("Pick the date you want to be reminded on."))
     Debt.objects.create(user=request.user, direction=p["direction"], person=person, amount=amount, date=d, due_date=due,
                         remind_days=rd, remind_on=ro,
                         account=user_account(request.user, p.get("account")), note=p.get("note", "").strip()[:200])
-    messages.success(request, "Saved.")
+    messages.success(request, i18n.tr("Saved."))
     return redirect("debts")
 
 
@@ -695,10 +695,10 @@ def debt_pay(request, pk):
     row = next(r for r in services.debt_rows(request.user, timezone.localdate()) if r["debt"].pk == debt.pk)
     amount = money(request.POST.get("amount"))
     if amount is None or amount > row["remaining"]:
-        return fail(f"Enter an amount between ৳0.01 and the remaining ৳{row['remaining']:.2f}.")
+        return fail(i18n.tr("Enter an amount between ৳0.01 and the remaining ৳{amount}.").format(amount=f"{row['remaining']:.2f}"))
     DebtPayment.objects.create(debt=debt, amount=amount, date=parse_date(request.POST.get("date"), timezone.localdate()),
                                account=user_account(request.user, request.POST.get("account")) or debt.account)
-    messages.success(request, "Payment recorded.")
+    messages.success(request, i18n.tr("Payment recorded."))
     return redirect("debts")
 
 
@@ -709,11 +709,11 @@ def debt_remind(request, pk):
     if debt:
         rd, ro = parse_remind(request.POST.get("remind_days"), debt.due_date, request.POST.get("remind_on"))
         if request.POST.get("remind_days") == "date" and ro is None:
-            messages.error(request, "Pick the date you want to be reminded on.")
+            messages.error(request, i18n.tr("Pick the date you want to be reminded on."))
         else:
             debt.remind_days, debt.remind_on = rd, ro
             debt.save(update_fields=["remind_days", "remind_on"])
-            messages.success(request, "Reminder updated.")
+            messages.success(request, i18n.tr("Reminder updated."))
     return redirect("debts")
 
 
@@ -721,7 +721,7 @@ def debt_remind(request, pk):
 @login_required
 def debt_delete(request, pk):
     Debt.objects.filter(user=request.user, pk=pk).delete()
-    messages.success(request, "Deleted.")
+    messages.success(request, i18n.tr("Deleted."))
     return redirect("debts")
 
 
@@ -793,24 +793,24 @@ def payment_start(request):
         p, f, errors = request.POST, request.FILES.get("screenshot"), []
         v = {k: p.get(k, "").strip() for k in ("name", "email", "phone", "sender_number", "transaction_id", "note", "method")}
         if v["method"] not in dict(PaymentRequest.METHODS):
-            errors.append("Choose which account you sent the money to.")
+            errors.append(i18n.tr("Choose which account you sent the money to."))
         if not v["name"]:
-            errors.append("Enter your name.")
+            errors.append(i18n.tr("Enter your name."))
         try:
             validate_email(v["email"])
         except ValidationError:
-            errors.append("Enter a valid email address.")
+            errors.append(i18n.tr("Enter a valid email address."))
         if not re.fullmatch(r"\+?\d[\d\s-]{6,17}", v["phone"]):
-            errors.append("Enter a valid phone number, e.g. 01XXXXXXXXX.")
+            errors.append(i18n.tr("Enter a valid phone number, e.g. 01XXXXXXXXX."))
         if v["transaction_id"] and PaymentRequest.objects.filter(transaction_id__iexact=v["transaction_id"], status__in=["pending", "approved"]).exists():
-            errors.append("That transaction ID has already been submitted.")
+            errors.append(i18n.tr("That transaction ID has already been submitted."))
         if PaymentRequest.objects.filter(user=request.user, status="pending").count() >= settings.PAYMENT_PENDING_LIMIT:
-            errors.append("You already have payments waiting for review. Please wait for them to be checked.")
+            errors.append(i18n.tr("You already have payments waiting for review. Please wait for them to be checked."))
         shot = kind = None
         if not f:
-            errors.append("Upload your payment proof (a screenshot or a PDF).")
+            errors.append(i18n.tr("Upload your payment proof (a screenshot or a PDF)."))
         elif f.size > MAX_SCREENSHOT:
-            errors.append(f"The file is too large (max {MAX_SCREENSHOT // 1_000_000} MB).")
+            errors.append(i18n.tr("The file is too large (max {mb} MB).").format(mb=MAX_SCREENSHOT // 1_000_000))
         else:
             try:
                 shot, kind = process_proof(f)
@@ -820,7 +820,7 @@ def payment_start(request):
             PaymentRequest.objects.create(
                 user=request.user, plan=plan, amount=settings.PLANS[plan]["price"], method=v["method"], name=v["name"][:80], email=v["email"],
                 phone=v["phone"], sender_number=v["sender_number"][:40], transaction_id=v["transaction_id"][:60], note=v["note"][:300], screenshot=shot, proof_type=kind)
-            messages.success(request, "Payment submitted. We will check it and activate your plan — usually within a few hours.")
+            messages.success(request, i18n.tr("Payment submitted. We will check it and activate your plan — usually within a few hours."))
             return redirect("subscription")
         ctx.update(errors=errors, v=v)
     return render(request, "core/payment.html", ctx)
@@ -832,9 +832,9 @@ def subscription_cancel(request):
     """Unsubscribe: end the paid plan immediately (there is no recurring charge to stop, and no refund)."""
     if request.user.is_paid:
         request.user.end_subscription()
-        messages.success(request, "You have unsubscribed. Your records are safe; you can subscribe again any time.")
+        messages.success(request, i18n.tr("You have unsubscribed. Your records are safe; you can subscribe again any time."))
     else:
-        messages.error(request, "You don't have an active subscription.")
+        messages.error(request, i18n.tr("You don't have an active subscription."))
     return redirect("subscription")
 
 
@@ -846,7 +846,7 @@ def payment_cancel(request, pk):
     if pay:
         pay.status = "cancelled"
         pay.save(update_fields=["status"])
-        messages.success(request, "Payment request cancelled.")
+        messages.success(request, i18n.tr("Payment request cancelled."))
     return redirect("subscription")
 
 
@@ -865,13 +865,17 @@ def payment_screenshot(request, pk):
 
 
 @require_POST
-@login_required
 def set_language(request):
-    if request.POST.get("language") in ("bn", "en"):
-        request.user.language = request.POST["language"]
-        request.user.save(update_fields=["language"])
+    """Works signed in (saved on the profile) and signed out (a `lang` cookie, e.g. from the login page)."""
+    lang = request.POST.get("language")
     nxt = request.POST.get("next", "")
-    return redirect(nxt if url_has_allowed_host_and_scheme(nxt, {request.get_host()}, request.is_secure()) else "dashboard")
+    resp = redirect(nxt if url_has_allowed_host_and_scheme(nxt, {request.get_host()}, request.is_secure()) else "dashboard")
+    if lang in ("bn", "en"):
+        if request.user.is_authenticated:
+            request.user.language = lang
+            request.user.save(update_fields=["language"])
+        resp.set_cookie("lang", lang, max_age=365 * 86400, samesite="Lax", secure=not settings.DEBUG)
+    return resp
 
 
 @login_required
@@ -882,12 +886,12 @@ def settings_view(request):
                 request.user.delete()
                 logout(request)
                 return redirect("login")
-            messages.error(request, "Type your email exactly to confirm deletion.")
+            messages.error(request, i18n.tr("Type your email exactly to confirm deletion."))
         else:
             request.user.name = request.POST.get("name", "").strip()[:80]
             request.user.language = "bn" if request.POST.get("language") == "bn" else "en"
             request.user.save(update_fields=["name", "language"])
-            messages.success(request, "Profile saved.")
+            messages.success(request, i18n.tr("Profile saved."))
         return redirect("settings")
     return render(request, "core/settings.html", {"nav": "settings"})
 

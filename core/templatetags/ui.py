@@ -12,7 +12,25 @@ def tr(text):
 
     from django.utils.html import escape
 
-    return escape(_tr(text))  # template literals arrive marked safe, so escape explicitly
+    return escape(_tr(str(text)))  # template literals arrive marked safe, so escape explicitly
+
+
+@register.filter
+def tr_text(value):
+    """{% filter tr_text %}...{% endfilter %} or {{ x|tr_text }}: translate a rendered string (page titles, messages)."""
+    from ..i18n import tr as _tr
+
+    return _tr(str(value).strip())
+
+
+@register.simple_tag
+def trjs(text):
+    """{% trjs "Thinking…" %} inside a JS string literal in a <script>."""
+    from ..i18n import tr as _tr
+
+    from django.utils.html import escapejs
+
+    return escapejs(_tr(str(text)))
 
 
 def _group_bd(n):

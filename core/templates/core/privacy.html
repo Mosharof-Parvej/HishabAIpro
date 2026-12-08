@@ -1,16 +1,25 @@
-{% extends "core/base.html" %}
+{% extends "core/base.html" %}{% load ui %}
 {% block title %}Privacy{% endblock %}
-{% block heading %}Privacy{% endblock %}
-{% block sub %}What we store and who sees it{% endblock %}
+{% block heading %}{% tr "Privacy" %}{% endblock %}
+{% block sub %}{% tr "What we store and who sees it" %}{% endblock %}
 {% block content %}
-<div class="card prose">
+{% if request.LANGUAGE_CODE == 'bn' %}<div class="card prose">
+  <h2>আমরা কী সংরক্ষণ করি</h2>
+  <ul><li>আপনার ইমেইল, নাম এবং হ্যাশ করা পাসওয়ার্ড (অথবা আপনার Google সাইন-ইনের ইমেইল)।</li><li>আপনার দেওয়া লেনদেন, অ্যাকাউন্ট, ধার-দেনা, বাজেট ও ক্যাটাগরি।</li><li>সাবস্ক্রাইব করলে: আপনার নাম, ইমেইল, ফোন নম্বর, পেমেন্টের তথ্য এবং আপনার আপলোড করা পেমেন্টের স্ক্রিনশট। শুধু আমাদের স্টাফরা এগুলো দেখতে পারেন, এবং শুধু আপনার পেমেন্ট যাচাই করার জন্য।</li></ul>
+  <h2>AI সুবিধা</h2>
+  <p>AI এন্ট্রি, Ask HishabAI বা ভয়েস ইনপুট ব্যবহার করলে আপনার লেখা টেক্সট বা রেকর্ড করা অডিও প্রসেস করার জন্য আমাদের AI প্রোভাইডারদের (Google Gemini ও Groq) কাছে পাঠানো হয়। Ask AI, ইনসাইট ও বাজেট টিপসের জন্য আমরা আপনার নাম বা ইমেইল ছাড়া রেকর্ডের সারাংশ পাঠাই। যে তথ্য এই প্রোভাইডারদের কাছে পাঠাতে আপনি স্বচ্ছন্দ নন, তা লিখবেন না। HishabAI অডিও সংরক্ষণ করে না।</p>
+  <h2>আপনার নিয়ন্ত্রণ</h2>
+  <ul><li>লেনদেন বা প্রোফাইল পেজ থেকে সব লেনদেন CSV হিসেবে এক্সপোর্ট করুন।</li><li>যেকোনো সময় প্রোফাইল পেজ থেকে আপনার অ্যাকাউন্ট ও এর সব তথ্য মুছে ফেলুন।</li></ul>
+  <h2>কুকি ও ভিজিট গণনা</h2><p>আপনাকে সাইন-ইন রাখতে ও ফর্ম সুরক্ষিত রাখতে প্রয়োজনীয় কুকি, আপনার বাছাই করা ভাষা মনে রাখার একটি কুকি (<code>lang</code>), আর একটি বেনামি ভিজিটর কুকি (<code>hv</code>, একটি র‍্যান্ডম কোড) ব্যবহার করি, যাতে ভিজিটর সংখ্যা ও অ্যাপ কতক্ষণ ব্যবহার হয় তা গুনতে পারি। এতে কোনো IP ঠিকানা, আপনার খোলা পেজ, লেখা কিছু বা কোনো টাকার পরিমাণ থাকে না। নাইট মোডের পছন্দ শুধু আপনার ডিভাইসেই থাকে।</p>
+  <h2>আর্থিক পরামর্শ নয়</h2><p>HishabAI শুধু আপনার নিজের রেকর্ড গুছিয়ে রাখে। AI-এর ফলাফলে ভুল থাকতে পারে — সেভ করার আগে টাকার পরিমাণ যাচাই করুন।</p>
+</div>{% else %}<div class="card prose">
   <h2>What we store</h2>
   <ul><li>Your email, name and a hashed password (or your Google sign-in email).</li><li>The transactions, accounts, debts, budgets and categories you enter.</li><li>If you subscribe: your name, email, phone number, payment details and the payment screenshot you upload. Only our staff can see these, and only to verify your payment.</li></ul>
   <h2>AI features</h2>
   <p>When you use AI entry, Ask HishabAI or voice input, the text you typed, or the audio you recorded, is sent to our AI providers (Google Gemini and Groq) to be processed. For Ask AI, insights and budget tips we send summaries of your records without your name or email. Do not enter information you are not comfortable sending to these providers. Audio is not stored by HishabAI.</p>
   <h2>Your control</h2>
   <ul><li>Export all transactions as CSV from Transactions or Settings.</li><li>Delete your account and all of its data from Settings at any time.</li></ul>
-  <h2>Cookies and visit counts</h2><p>We use the cookies needed to keep you signed in and protect forms, plus one anonymous visitor cookie (<code>hv</code>, a random code) so we can count visitors and how long the app is used. It stores no IP address, no pages you opened, and nothing you typed or any amounts.</p>
+  <h2>Cookies and visit counts</h2><p>We use the cookies needed to keep you signed in and protect forms, one cookie (<code>lang</code>) that remembers the language you picked, plus one anonymous visitor cookie (<code>hv</code>, a random code) so we can count visitors and how long the app is used. It stores no IP address, no pages you opened, and nothing you typed or any amounts. Your night-mode choice is kept only on your device.</p>
   <h2>Not financial advice</h2><p>HishabAI organises your own records. AI output can contain mistakes — check amounts before saving.</p>
-</div>
+</div>{% endif %}
 {% endblock %}
