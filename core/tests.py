@@ -778,3 +778,22 @@ class AppTests(TestCase):
         self.assertEqual(taka(100000), "৳1,00,000")
         self.assertEqual(taka(28350), "৳28,350")
         self.assertEqual(taka(-540), "-৳540")
+
+
+class LoginHistoryTests(TestCase):
+    def test_logins_and_failures_are_recorded_and_shown_to_staff(self):
+        from .models import LoginEvent
+
+        u = User.objects.create_user("a@b.com", "pw-12345678x")
+        admin = User.objects.create_user("boss@b.com", "pw-12345678x", is_staff=True)
+        ua = {"HTTP_USER_AGENT": "Mozilla/5.0 (Linux; Android 14) Chrome/120.0 Mobile Safari/537.36"}
+        self.client.post("/login/", {"email": "a@b.com", "password": "wrong"}, **ua)
+        self.client.post("/login/", {"email": "a@b.com", "password": "pw-12345678x"}, **ua)
+        self.assertEqual(list(LoginEvent.objects.order_by("created_at").values_list("method", "device")),
+                         [("failed", "Chrome · Android"), ("password", "Chrome · Android")])
+        self.assertEqual(self.client.get("/admin/logins/").status_code, 404)  # not staff
+        self.client.force_login(admin)
+        r = self.client.get("/admin/logins/")
+        self.assertContains(r, "a@b.com")
+        self.assertContains(r, "Failed attempt")
+        self.assertContains(self.client.get(f"/admin/users/{u.pk}/"), "Login history")

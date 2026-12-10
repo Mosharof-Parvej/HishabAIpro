@@ -317,3 +317,65 @@ class AICall(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=["user", "created_at"])]
+
+
+class LoginEvent(models.Model):
+    """One sign-in or failed sign-in attempt, for the admin panel's Logins tab. Stores a short device label
+    (browser · OS), never an IP address or the password typed."""
+
+    METHODS = [("password", "Email & password"), ("google", "Google"), ("signup", "New sign-up"), ("failed", "Failed attempt")]
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="logins")
+    email = models.CharField(max_length=254, blank=True)  # what was typed, kept for failed attempts too
+    method = models.CharField(max_length=8, choices=METHODS)
+    device = models.CharField(max_length=60, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    @property
+    def ok(self):
+        return self.method != "failed"
+
+
+def device_label(ua):
+    """'Chrome · Android' style label from a User-Agent; just enough to tell a phone from a laptop."""
+    ua = ua or ""
+    browser = next((n for k, n in (("Edg/", "Edge"), ("OPR/", "Opera"), ("SamsungBrowser", "Samsung Internet"), ("Firefox/", "Firefox"),
+                                   ("Chrome/", "Chrome"), ("Safari/", "Safari")) if k in ua), "Other browser")
+    os_ = next((n for k, n in (("Android", "Android"), ("iPhone", "iPhone"), ("iPad", "iPad"), ("Windows", "Windows"),
+                               ("Mac OS X", "Mac"), ("Linux", "Linux")) if k in ua), "Other OS")
+    return f"{browser} · {os_}"
+
+
+from django.contrib.auth.signals import user_logged_in, user_login_failed  # noqa: E402
+from django.db import DatabaseError, transaction  # noqa: E402
+from django.dispatch import receiver  # noqa: E402
+
+
+def _record(**fields):
+    """Login history must never break logging in (e.g. before its migration has run)."""
+    try:
+        with transaction.atomic():
+            LoginEvent.objects.create(**fields)
+    except DatabaseError:
+        pass
+
+
+@receiver(user_logged_in)
+def _log_login(sender, request, user, **kwargs):
+    path = getattr(request, "path", "") if request is not None else ""
+    method = "signup" if path.startswith("/signup") else "google" if path.startswith("/auth/google") else "password"
+    ua = request.META.get("HTTP_USER_AGENT", "") if request is not None else ""
+    _record(user=user, email=user.email, method=method, device=device_label(ua)[:60])
+
+
+@receiver(user_login_failed)
+def _log_failed(sender, credentials, request=None, **kwargs):
+    email = str(credentials.get("username") or credentials.get("email") or "")[:254].lower()
+    ua = request.META.get("HTTP_USER_AGENT", "") if request is not None else ""
+    try:
+        user = User.objects.filter(email=email).first()
+    except DatabaseError:
+        user = None
+    _record(user=user, email=email, method="failed", device=device_label(ua)[:60])

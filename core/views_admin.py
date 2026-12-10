@@ -1,4 +1,5 @@
 """Staff admin panel: Overview, Users, Payments. Anyone who is not staff gets a 404, so the panel's existence isn't revealed."""
+from datetime import timedelta
 from functools import wraps
 
 from django.conf import settings
@@ -12,7 +13,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import adminstats, services
-from .models import Account, AICall, Budget, Debt, PaymentRequest, Transaction, User
+from .models import Account, AICall, Budget, Debt, LoginEvent, PaymentRequest, Transaction, User
 
 
 def staff_only(view):
@@ -54,7 +55,28 @@ def user_detail(request, pk):
     stats = [("Transactions", Transaction.objects.filter(user=u).count()), ("Debts", Debt.objects.filter(user=u).count()),
              ("Accounts", Account.objects.filter(user=u).count()), ("Budgets", Budget.objects.filter(user=u).count()),
              ("AI requests today", AICall.objects.filter(user=u, created_at__gte=start).count())]
-    return render(request, "core/admin_user.html", _ctx("users", u=u, stats=stats, payments=PaymentRequest.objects.filter(user=u).defer("screenshot")[:20]))
+    return render(request, "core/admin_user.html", _ctx("users", u=u, stats=stats, payments=PaymentRequest.objects.filter(user=u).defer("screenshot")[:20],
+                                                        logins=LoginEvent.objects.filter(user=u)[:20], login_count=LoginEvent.objects.filter(user=u).exclude(method="failed").count()))
+
+
+@staff_only
+def logins(request):
+    """Who signed in and when: every login, sign-up and failed attempt, newest first."""
+    q, method = request.GET.get("q", "").strip(), request.GET.get("method", "")
+    rows = LoginEvent.objects.select_related("user")
+    if q:
+        rows = rows.filter(email__icontains=q)
+    if method in dict(LoginEvent.METHODS):
+        rows = rows.filter(method=method)
+    start = services.day_start()
+    ok = LoginEvent.objects.exclude(method="failed")
+    stats = [("Logins today", ok.filter(created_at__gte=start).count()),
+             ("People today", ok.filter(created_at__gte=start).values("user").distinct().count()),
+             ("People, last 7 days", ok.filter(created_at__gte=start - timedelta(days=6)).values("user").distinct().count()),
+             ("Failed attempts today", LoginEvent.objects.filter(method="failed", created_at__gte=start).count())]
+    page = Paginator(rows, 50).get_page(request.GET.get("page"))
+    qs = request.GET.copy(); qs.pop("page", None)
+    return render(request, "core/admin_logins.html", _ctx("logins", page=page, q=q, method=method, stats=stats, methods=LoginEvent.METHODS, qs=qs.urlencode()))
 
 
 @require_POST

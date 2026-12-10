@@ -1,0 +1,15 @@
+{% extends "core/admin_base.html" %}{% load ui %}
+{% block content %}
+<div class="grid g4" style="margin-bottom:14px">{% for label, n in stats %}<div class="card stat"><div class="lbl">{{ label }}</div><div class="val">{{ n }}</div></div>{% endfor %}</div>
+<form class="card row wrap" style="margin-bottom:14px"><input name="q" value="{{ q }}" placeholder="Search email" style="max-width:260px">
+  <select name="method" style="width:190px"><option value="">All logins &amp; attempts</option>{% for v, t in methods %}<option value="{{ v }}" {% if method == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+  <button class="btn primary">Show</button><span class="muted" style="margin-left:auto">{{ page.paginator.count }} record{{ page.paginator.count|pluralize }}</span></form>
+<div class="card" style="padding:0"><div style="overflow-x:auto"><table><thead><tr><th style="padding-left:16px">When</th><th>Who</th><th>How</th><th style="padding-right:16px">Device</th></tr></thead>
+  {% for e in page %}<tr><td style="padding-left:16px">{{ e.created_at|date:"j M Y, g:i a" }}<div class="sm muted">{{ e.created_at|timesince }} ago</div></td>
+    <td>{% if e.user %}<a class="link" href="{% url 'admin_user' e.user.pk %}">{{ e.email }}</a><div class="sm muted">{{ e.user.name|default:"—" }}</div>{% else %}{{ e.email|default:"—" }}<div class="sm muted">no account with this email</div>{% endif %}</td>
+    <td><span class="pill {% if e.method == 'failed' %}expense{% elif e.method == 'signup' %}warnp{% else %}income{% endif %}">{{ e.get_method_display }}</span></td>
+    <td class="muted" style="padding-right:16px">{{ e.device|default:"—" }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="muted" style="padding:20px 16px">No logins recorded yet. Every login from now on appears here.</td></tr>{% endfor %}</table></div></div>
+{% if page.paginator.num_pages > 1 %}<div class="row between" style="margin-top:14px"><span class="sm muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  <span class="row">{% if page.has_previous %}<a class="btn sm" href="?{{ qs }}&page={{ page.previous_page_number }}">← Prev</a>{% endif %}{% if page.has_next %}<a class="btn sm" href="?{{ qs }}&page={{ page.next_page_number }}">Next →</a>{% endif %}</span></div>{% endif %}
+{% endblock %}
